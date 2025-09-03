@@ -19,7 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { AlertCircle } from 'lucide-react';
 import { DUMMY_ALERTS } from '@/lib/dummy-data';
 import type { Alert } from '@/types';
-import { cn } from '@/lib/utils';
+import { ClientOnly } from '../client-only';
 
 export function AlertsPanel() {
   const [alerts] = useState<Alert[]>(DUMMY_ALERTS);
@@ -64,7 +64,9 @@ export function AlertsPanel() {
                   {alert.description}
                 </TableCell>
                 <TableCell className="text-right text-muted-foreground">
-                  {new Date(alert.timestamp).toLocaleString()}
+                  <ClientOnly>
+                    {new Date(alert.timestamp).toLocaleString()}
+                  </ClientOnly>
                 </TableCell>
               </TableRow>
             ))}
