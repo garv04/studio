@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -33,6 +34,7 @@ import {
 import { Skeleton } from '../ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { ClientOnly } from '../client-only';
+import { ScrollArea } from '../ui/scroll-area';
 
 type AnalysisResult = {
     summary: string;
@@ -172,43 +174,45 @@ export function TransactionMonitoring() {
               AI-powered insights into potential compliance risks.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            {isAnalyzing ? (
-                <div className="space-y-4">
-                    <Skeleton className="h-4 w-1/3" />
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-4 w-1/4" />
-                    <Skeleton className="h-10 w-full" />
-                </div>
-            ) : analysisResult ? (
-              <div className="space-y-4 text-sm">
-                <div>
-                    <h4 className="font-semibold">Summary</h4>
-                    <p className="text-muted-foreground">{analysisResult.summary}</p>
-                </div>
-                <div>
-                    <h4 className="font-semibold">Risk Score</h4>
-                    <p className="font-bold text-lg text-primary">{analysisResult.riskScore}/100</p>
-                </div>
-                <div>
-                    <h4 className="font-semibold">Risk Factors</h4>
-                    <div className="flex flex-wrap gap-2 mt-1">
-                        {analysisResult.riskFactors.map(factor => <Badge variant="secondary" key={factor}>{factor}</Badge>)}
+          <ScrollArea className="max-h-[60vh] pr-6">
+            <div className="grid gap-4 py-4">
+                {isAnalyzing ? (
+                    <div className="space-y-4">
+                        <Skeleton className="h-4 w-1/3" />
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-4 w-1/4" />
+                        <Skeleton className="h-10 w-full" />
+                    </div>
+                ) : analysisResult ? (
+                <div className="space-y-4 text-sm">
+                    <div>
+                        <h4 className="font-semibold">Summary</h4>
+                        <p className="text-muted-foreground">{analysisResult.summary}</p>
+                    </div>
+                    <div>
+                        <h4 className="font-semibold">Risk Score</h4>
+                        <p className="font-bold text-lg text-primary">{analysisResult.riskScore}/100</p>
+                    </div>
+                    <div>
+                        <h4 className="font-semibold">Risk Factors</h4>
+                        <div className="flex flex-wrap gap-2 mt-1">
+                            {analysisResult.riskFactors.map(factor => <Badge variant="secondary" key={factor}>{factor}</Badge>)}
+                        </div>
+                    </div>
+                    <div>
+                        <h4 className="font-semibold">Insights</h4>
+                        <p className="text-muted-foreground">{analysisResult.insights}</p>
+                    </div>
+                    <div>
+                        <h4 className="font-semibold">Recommendations</h4>
+                        <p className="text-muted-foreground">{analysisResult.recommendations}</p>
                     </div>
                 </div>
-                 <div>
-                    <h4 className="font-semibold">Insights</h4>
-                    <p className="text-muted-foreground">{analysisResult.insights}</p>
-                </div>
-                 <div>
-                    <h4 className="font-semibold">Recommendations</h4>
-                    <p className="text-muted-foreground">{analysisResult.recommendations}</p>
-                </div>
-              </div>
-            ) : (
-                <p>No analysis available.</p>
-            )}
-          </div>
+                ) : (
+                    <p>No analysis available.</p>
+                )}
+            </div>
+          </ScrollArea>
           <DialogFooter>
             <Button onClick={() => setSelectedTransaction(null)}>Close</Button>
           </DialogFooter>
