@@ -10,6 +10,10 @@ const getTitle = (pathname: string) => {
             return 'Dashboard';
         case '/data':
             return 'Data Simulation';
+        case '/transactions':
+            return 'Transactions';
+        case '/alerts':
+            return 'Alerts';
         default:
             return 'Compliance Sentinel';
     }

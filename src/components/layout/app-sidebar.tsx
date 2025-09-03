@@ -15,6 +15,8 @@ import {
   ShieldCheck,
   LogOut,
   Settings,
+  ArrowLeftRight,
+  AlertTriangle,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -24,6 +26,8 @@ export function AppSidebar() {
 
   const menuItems = [
     { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
+    { href: '/alerts', label: 'Alerts', icon: AlertTriangle },
     { href: '/data', label: 'Data Simulation', icon: Database },
   ];
 

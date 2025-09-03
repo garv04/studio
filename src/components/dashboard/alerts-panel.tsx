@@ -3,9 +3,6 @@ import { useState } from 'react';
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import {
   Table,
@@ -16,7 +13,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle } from 'lucide-react';
 import { DUMMY_ALERTS } from '@/lib/dummy-data';
 import type { Alert } from '@/types';
 import { ClientOnly } from '../client-only';
@@ -34,21 +30,13 @@ export function AlertsPanel() {
 
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-center gap-2">
-            <AlertCircle className="h-5 w-5" />
-            <CardTitle>Recent Alerts</CardTitle>
-        </div>
-        <CardDescription>
-          Potential compliance violations detected.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+      <CardContent className="p-0">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Severity</TableHead>
               <TableHead>Description</TableHead>
+              <TableHead>Transaction ID</TableHead>
               <TableHead className="text-right">Timestamp</TableHead>
             </TableRow>
           </TableHeader>
@@ -62,6 +50,9 @@ export function AlertsPanel() {
                 </TableCell>
                 <TableCell className="font-medium">
                   {alert.description}
+                </TableCell>
+                <TableCell className="font-mono text-xs">
+                    {alert.transactionId}
                 </TableCell>
                 <TableCell className="text-right text-muted-foreground">
                   <ClientOnly>
