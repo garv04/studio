@@ -56,7 +56,7 @@ export function TransactionMonitoring() {
     // Simulate real-time data
     const interval = setInterval(() => {
       const newTx: Transaction = {
-        id: `TXN${Math.floor(Math.random() * 1000)}`,
+        id: `TXN${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         timestamp: new Date().toISOString(),
         user: `User${String.fromCharCode(65 + Math.floor(Math.random() * 5))}`,
         asset: ['BTC', 'ETH', 'SOL', 'ADA'][Math.floor(Math.random() * 4)],
