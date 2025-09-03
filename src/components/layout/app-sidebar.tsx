@@ -11,7 +11,6 @@ import {
 } from '@/components/ui/sidebar';
 import {
   LayoutDashboard,
-  GanttChartSquare,
   Database,
   ShieldCheck,
   LogOut,
@@ -25,7 +24,6 @@ export function AppSidebar() {
 
   const menuItems = [
     { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/rules', label: 'Rules Engine', icon: GanttChartSquare },
     { href: '/data', label: 'Data Simulation', icon: Database },
   ];
 

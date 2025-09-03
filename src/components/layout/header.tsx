@@ -8,8 +8,6 @@ const getTitle = (pathname: string) => {
     switch (pathname) {
         case '/':
             return 'Dashboard';
-        case '/rules':
-            return 'Rules Engine';
         case '/data':
             return 'Data Simulation';
         default:
