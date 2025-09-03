@@ -1,0 +1,27 @@
+export type Transaction = {
+  id: string;
+  timestamp: string;
+  user: string;
+  asset: string;
+  type: 'buy' | 'sell';
+  amount: number;
+  price: number;
+  status: 'completed' | 'pending' | 'flagged';
+};
+
+export type Alert = {
+  id: string;
+  timestamp: string;
+  transactionId: string;
+  severity: 'Low' | 'Medium' | 'High';
+  description: string;
+};
+
+export type Rule = {
+  id: string;
+  name: string;
+  description: string;
+  severity: 'Low' | 'Medium' | 'High';
+  activityType: string;
+  threshold: number;
+};
