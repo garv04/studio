@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Bot, Loader2, Sparkles } from 'lucide-radix-icons';
+import { Bot, Loader2, Sparkles } from 'lucide-react';
 import { generateDummyTradeData } from '@/ai/flows/generate-dummy-trade-data';
 import { useToast } from '@/hooks/use-toast';
 
