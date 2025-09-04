@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Card,
   CardContent,
@@ -20,7 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Bot, LineChart, ShieldOff } from 'lucide-react';
 import { DUMMY_TRANSACTIONS } from '@/lib/dummy-data';
-import type { Transaction, RejectedOrder, UserKycStatus, Alert } from '@/types';
+import type { Transaction, RejectedOrder, UserKycStatus } from '@/types';
 import { analyzeTradingPatterns } from '@/ai/flows/analyze-trading-patterns';
 import {
     Dialog,
@@ -44,23 +44,45 @@ type AnalysisResult = {
 }
 
 function TransactionMonitoringContent() {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>(DUMMY_TRANSACTIONS);
   const [rejectedOrders, setRejectedOrders] = useState<RejectedOrder[]>([]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
   const { toast } = useToast();
 
-  useEffect(() => {
-    // Initialize with dummy data that includes severity
-    const initialTransactions = DUMMY_TRANSACTIONS.map(tx => ({
-        ...tx,
-        severity: tx.status === 'flagged' ? 'High' : (Math.random() > 0.8 ? 'Medium' : 'Low'),
-    }));
-    setTransactions(initialTransactions);
+  const analyzeAndSetSeverity = useCallback(async (tx: Transaction) => {
+    try {
+      const result = await analyzeTradingPatterns({
+        tradeData: JSON.stringify([tx]),
+        kycData: JSON.stringify({ userId: tx.user, riskProfile: 'medium' }),
+        marketConditions: 'Stable market with low volatility.',
+      });
 
+      let severity: Transaction['severity'] | undefined = undefined;
+      if (result.riskScore > 75) {
+        severity = 'High';
+      } else if (result.riskScore > 40) {
+        severity = 'Medium';
+      } else if (result.riskScore > 10) {
+        severity = 'Low';
+      }
+
+      if (severity) {
+        setTransactions(prev => prev.map(currentTx => 
+            currentTx.id === tx.id ? { ...currentTx, severity } : currentTx
+        ));
+      }
+
+    } catch (error) {
+      console.error('Failed to analyze and set severity', error);
+      // Don't show a toast here to avoid cluttering the UI during simulation
+    }
+  }, []);
+
+  useEffect(() => {
     let generatedCount = 0;
-    const maxGenerations = 5;
+    const maxGenerations = 10; 
     let timeoutId: NodeJS.Timeout;
 
     const userKycStatuses: { [key: string]: UserKycStatus } = {
@@ -75,19 +97,18 @@ function TransactionMonitoringContent() {
       if (generatedCount >= maxGenerations) {
         return;
       }
-
+      
       const user = `User${String.fromCharCode(65 + Math.floor(Math.random() * 5))}`;
       const kycStatus = userKycStatuses[user];
       const timestamp = new Date().toISOString();
       const asset = ['BTC', 'ETH', 'SOL', 'ADA'][Math.floor(Math.random() * 4)];
       const type = (Math.random() > 0.5 ? 'buy' : 'sell') as 'buy' | 'sell';
-      const amount = parseFloat((Math.random() * 10).toFixed(2));
-      const price = 1000 + Math.random() * 30000;
+      const isHighValue = Math.random() > 0.8;
+      const amount = isHighValue ? parseFloat((Math.random() * 20 + 5).toFixed(2)) : parseFloat((Math.random() * 10).toFixed(2));
+      const price = isHighValue ? 50000 + Math.random() * 10000 : 1000 + Math.random() * 30000;
+
 
       if (kycStatus === 'verified') {
-        const severities: Alert['severity'][] = ['Low', 'Medium', 'High'];
-        const randomSeverity = severities[Math.floor(Math.random() * 3)];
-
         const newTx: Transaction = {
           id: `TXN${Date.now()}-${Math.floor(Math.random() * 1000)}`,
           timestamp,
@@ -97,9 +118,9 @@ function TransactionMonitoringContent() {
           amount,
           price,
           status: 'completed',
-          severity: randomSeverity,
         };
         setTransactions((prev) => [newTx, ...prev]);
+        analyzeAndSetSeverity(newTx);
       } else {
         const newRejection: RejectedOrder = {
           referenceId: `REF${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -118,7 +139,7 @@ function TransactionMonitoringContent() {
     timeoutId = setTimeout(generateNewEntry, 5000);
 
     return () => clearTimeout(timeoutId);
-  }, []);
+  }, [analyzeAndSetSeverity]);
 
   const handleAnalyze = async (transaction: Transaction) => {
     setSelectedTransaction(transaction);
@@ -145,17 +166,12 @@ function TransactionMonitoringContent() {
     }
   }
 
-  const getSeverityBadge = (severity?: 'Low' | 'Medium' | 'High') => {
-    switch (severity) {
-        case 'Low':
-            return 'secondary';
-        case 'Medium':
-            return 'default';
-        case 'High':
-            return 'destructive';
-        default:
-            return 'outline';
-    }
+  const getSeverityBadge = (severity: 'Low' | 'Medium' | 'High') => {
+    return {
+      Low: 'secondary',
+      Medium: 'default',
+      High: 'destructive',
+    }[severity] as 'secondary' | 'default' | 'destructive';
   };
 
   return (
@@ -180,7 +196,7 @@ function TransactionMonitoringContent() {
                   <TableHead>Timestamp</TableHead>
                   <TableHead>Asset</TableHead>
                   <TableHead>Amount</TableHead>
-                  <TableHead>Severity</TableHead>
+                  <TableHead>Status / Severity</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
               </TableHeader>
@@ -196,13 +212,17 @@ function TransactionMonitoringContent() {
                       </TableCell>
                       <TableCell>{tx.asset}</TableCell>
                       <TableCell>
-                      ${(tx.amount * tx.price).toLocaleString(undefined, {
+                      ₹{(tx.amount * tx.price).toLocaleString('en-IN', {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2,
                       })}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={getSeverityBadge(tx.severity)}>{tx.severity || 'N/A'}</Badge>
+                        {tx.severity ? (
+                            <Badge variant={getSeverityBadge(tx.severity)}>{tx.severity}</Badge>
+                        ) : (
+                            <Badge variant="outline">Completed</Badge>
+                        )}
                       </TableCell>
                       <TableCell className="text-right">
                       <Button variant="ghost" size="sm" onClick={() => handleAnalyze(tx)}>
@@ -255,7 +275,7 @@ function TransactionMonitoringContent() {
                                         <Badge variant="destructive">{order.reason}</Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        ${(order.details.amount * order.details.price).toLocaleString(undefined, {
+                                        ₹{(order.details.amount * order.details.price).toLocaleString('en-IN', {
                                             minimumFractionDigits: 2,
                                             maximumFractionDigits: 2,
                                         })}
