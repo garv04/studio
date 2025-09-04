@@ -25,3 +25,18 @@ export type Rule = {
   activityType: string;
   threshold: number;
 };
+
+export type UserKycStatus = 'verified' | 'pending_kyc' | 'expired';
+
+export type RejectedOrder = {
+  referenceId: string;
+  timestamp: string;
+  user: string;
+  reason: string;
+  details: {
+    asset: string;
+    type: 'buy' | 'sell';
+    amount: number;
+    price: number;
+  };
+};

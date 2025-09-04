@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -19,9 +18,9 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Bot, LineChart } from 'lucide-react';
+import { Bot, LineChart, ShieldOff } from 'lucide-react';
 import { DUMMY_TRANSACTIONS } from '@/lib/dummy-data';
-import type { Transaction } from '@/types';
+import type { Transaction, RejectedOrder, UserKycStatus } from '@/types';
 import { analyzeTradingPatterns } from '@/ai/flows/analyze-trading-patterns';
 import {
     Dialog,
@@ -46,6 +45,7 @@ type AnalysisResult = {
 
 function TransactionMonitoringContent() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [rejectedOrders, setRejectedOrders] = useState<RejectedOrder[]>([]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
@@ -58,28 +58,55 @@ function TransactionMonitoringContent() {
     const maxGenerations = 5;
     let timeoutId: NodeJS.Timeout;
 
-    const generateNewTransaction = () => {
+    const userKycStatuses: { [key: string]: UserKycStatus } = {
+        UserA: 'verified',
+        UserB: 'verified',
+        UserC: 'expired',
+        UserD: 'verified',
+        UserE: 'pending_kyc',
+    };
+
+    const generateNewEntry = () => {
       if (generatedCount >= maxGenerations) {
         return;
       }
 
-      const newTx: Transaction = {
-        id: `TXN${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-        timestamp: new Date().toISOString(),
-        user: `User${String.fromCharCode(65 + Math.floor(Math.random() * 5))}`,
-        asset: ['BTC', 'ETH', 'SOL', 'ADA'][Math.floor(Math.random() * 4)],
-        type: Math.random() > 0.5 ? 'buy' : 'sell',
-        amount: parseFloat((Math.random() * 10).toFixed(2)),
-        price: 1000 + Math.random() * 30000,
-        status: 'pending',
-      };
-      setTransactions((prev) => [newTx, ...prev]);
-      generatedCount++;
+      const user = `User${String.fromCharCode(65 + Math.floor(Math.random() * 5))}`;
+      const kycStatus = userKycStatuses[user];
+      const timestamp = new Date().toISOString();
+      const asset = ['BTC', 'ETH', 'SOL', 'ADA'][Math.floor(Math.random() * 4)];
+      const type = (Math.random() > 0.5 ? 'buy' : 'sell') as 'buy' | 'sell';
+      const amount = parseFloat((Math.random() * 10).toFixed(2));
+      const price = 1000 + Math.random() * 30000;
 
-      timeoutId = setTimeout(generateNewTransaction, 5000);
+      if (kycStatus === 'verified') {
+        const newTx: Transaction = {
+          id: `TXN${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          timestamp,
+          user,
+          asset,
+          type,
+          amount,
+          price,
+          status: 'pending',
+        };
+        setTransactions((prev) => [newTx, ...prev]);
+      } else {
+        const newRejection: RejectedOrder = {
+          referenceId: `REF${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          timestamp,
+          user,
+          reason: kycStatus === 'expired' ? 'KYC Expired' : 'Pending KYC',
+          details: { asset, type, amount, price },
+        };
+        setRejectedOrders((prev) => [newRejection, ...prev]);
+      }
+      
+      generatedCount++;
+      timeoutId = setTimeout(generateNewEntry, 5000);
     };
 
-    timeoutId = setTimeout(generateNewTransaction, 5000);
+    timeoutId = setTimeout(generateNewEntry, 5000);
 
     return () => clearTimeout(timeoutId);
   }, []);
@@ -126,7 +153,7 @@ function TransactionMonitoringContent() {
               <CardTitle>Live Transaction Feed</CardTitle>
           </div>
           <CardDescription>
-            Real-time feed of trading activity across the platform.
+            Real-time feed of KYC-verified trading activity across the platform.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -176,6 +203,58 @@ function TransactionMonitoringContent() {
           </div>
         </CardContent>
       </Card>
+      
+      {rejectedOrders.length > 0 && (
+        <Card className="mt-6">
+            <CardHeader>
+                <div className="flex items-center gap-2">
+                    <ShieldOff className="h-5 w-5" />
+                    <CardTitle>Rejected Orders</CardTitle>
+                </div>
+                <CardDescription>
+                    Trades blocked before execution due to compliance issues like KYC.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div className="h-64 overflow-auto">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Reference ID</TableHead>
+                                <TableHead>User</TableHead>
+                                <TableHead>Timestamp</TableHead>
+                                <TableHead>Reason</TableHead>
+                                <TableHead className="text-right">Attempted Amount</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {rejectedOrders.map((order) => (
+                                <TableRow key={order.referenceId}>
+                                    <TableCell className="font-mono text-xs">{order.referenceId}</TableCell>
+                                    <TableCell>{order.user}</TableCell>
+                                    <TableCell className="text-muted-foreground text-xs">
+                                        <ClientOnly>
+                                            {new Date(order.timestamp).toLocaleString()}
+                                        </ClientOnly>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge variant="destructive">{order.reason}</Badge>
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        ${(order.details.amount * order.details.price).toLocaleString(undefined, {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2,
+                                        })}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
+            </CardContent>
+        </Card>
+      )}
+
       <Dialog open={!!selectedTransaction} onOpenChange={(isOpen) => !isOpen && setSelectedTransaction(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
