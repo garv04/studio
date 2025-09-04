@@ -88,12 +88,13 @@ function TransactionMonitoringContent() {
     const maxGenerations = 10; 
     let timeoutId: NodeJS.Timeout;
 
+    const userNames = ['Anushka', 'Sameer', 'Sampurna', 'Gargi', 'Garv'];
     const userKycStatuses: { [key: string]: UserKycStatus } = {
-        UserA: 'verified',
-        UserB: 'verified',
-        UserC: 'expired',
-        UserD: 'verified',
-        UserE: 'pending_kyc',
+        'Anushka': 'verified',
+        'Sameer': 'verified',
+        'Sampurna': 'expired',
+        'Gargi': 'verified',
+        'Garv': 'pending_kyc',
     };
     
     const generateNewEntry = () => {
@@ -101,7 +102,7 @@ function TransactionMonitoringContent() {
         return;
       }
       
-      const user = `User${String.fromCharCode(65 + Math.floor(Math.random() * 5))}`;
+      const user = userNames[generatedCount % userNames.length];
       const kycStatus = userKycStatuses[user];
       const timestamp = new Date().toISOString();
       const asset = ['BTC', 'ETH', 'SOL', 'ADA'][Math.floor(Math.random() * 4)];
@@ -112,41 +113,25 @@ function TransactionMonitoringContent() {
 
       // Craft transactions to trigger different severities
       switch (generatedCount) {
-          case 2: // High severity: Exceeds single trade limit
+          case 2: // High severity: Exceeds single trade limit for Sampurna (but she has expired KYC)
               amount = 15;
               price = 45000; // ~₹6,75,000
               break;
-          case 5: // Medium severity: Close to single trade limit
+          case 5: // Medium severity: Close to single trade limit for Sameer
               amount = 10;
               price = 38000; // ~₹3,80,000
               break;
-          case 7: // High severity: High frequency (will be paired with next one)
+          case 7: // High severity: High frequency (will be paired with next one) for Gargi
           case 8:
               amount = 2;
               price = 34000;
               break;
-          case 4: // KYC issue
-          case 9: // KYC issue
-              // Force a user with KYC issues
-              const badUser = generatedCount === 4 ? 'UserC' : 'UserE';
-              if (kycStatus === 'verified') {
-                // If a good user was picked, swap for a bad one
-                const newRejection: RejectedOrder = {
-                    referenceId: `REF${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-                    timestamp,
-                    user: badUser,
-                    reason: userKycStatuses[badUser] === 'expired' ? 'KYC Expired' : 'Pending KYC',
-                    details: { asset, type, amount: 1, price: 1000 },
-                };
-                setRejectedOrders((prev) => [newRejection, ...prev]);
-                generatedCount++;
-                timeoutId = setTimeout(generateNewEntry, 5000);
-                return;
-              }
+          case 4: // KYC issue for Garv
+          case 9: // KYC issue for Garv again
               amount = 1;
               price = 1000;
               break;
-          default: // Normal / Low severity
+          default: // Normal / Low severity for Anushka, Sameer, Gargi
               amount = parseFloat((Math.random() * 2).toFixed(2));
               price = 30000 + Math.random() * 5000;
               break;
