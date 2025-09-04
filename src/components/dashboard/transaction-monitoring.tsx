@@ -20,7 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Bot, LineChart, ShieldOff } from 'lucide-react';
 import { DUMMY_TRANSACTIONS } from '@/lib/dummy-data';
-import type { Transaction, RejectedOrder, UserKycStatus } from '@/types';
+import type { Transaction, RejectedOrder, UserKycStatus, Alert } from '@/types';
 import { analyzeTradingPatterns } from '@/ai/flows/analyze-trading-patterns';
 import {
     Dialog,
@@ -52,7 +52,12 @@ function TransactionMonitoringContent() {
   const { toast } = useToast();
 
   useEffect(() => {
-    setTransactions(DUMMY_TRANSACTIONS);
+    // Initialize with dummy data that includes severity
+    const initialTransactions = DUMMY_TRANSACTIONS.map(tx => ({
+        ...tx,
+        severity: tx.status === 'flagged' ? 'High' : (Math.random() > 0.8 ? 'Medium' : 'Low'),
+    }));
+    setTransactions(initialTransactions);
 
     let generatedCount = 0;
     const maxGenerations = 5;
@@ -80,6 +85,9 @@ function TransactionMonitoringContent() {
       const price = 1000 + Math.random() * 30000;
 
       if (kycStatus === 'verified') {
+        const severities: Alert['severity'][] = ['Low', 'Medium', 'High'];
+        const randomSeverity = severities[Math.floor(Math.random() * 3)];
+
         const newTx: Transaction = {
           id: `TXN${Date.now()}-${Math.floor(Math.random() * 1000)}`,
           timestamp,
@@ -88,7 +96,8 @@ function TransactionMonitoringContent() {
           type,
           amount,
           price,
-          status: 'pending',
+          status: 'completed',
+          severity: randomSeverity,
         };
         setTransactions((prev) => [newTx, ...prev]);
       } else {
@@ -136,12 +145,17 @@ function TransactionMonitoringContent() {
     }
   }
 
-  const getStatusBadge = (status: 'completed' | 'pending' | 'flagged') => {
-    return {
-      completed: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-      pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
-      flagged: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
-    }[status];
+  const getSeverityBadge = (severity?: 'Low' | 'Medium' | 'High') => {
+    switch (severity) {
+        case 'Low':
+            return 'secondary';
+        case 'Medium':
+            return 'default';
+        case 'High':
+            return 'destructive';
+        default:
+            return 'outline';
+    }
   };
 
   return (
@@ -166,7 +180,7 @@ function TransactionMonitoringContent() {
                   <TableHead>Timestamp</TableHead>
                   <TableHead>Asset</TableHead>
                   <TableHead>Amount</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Severity</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
               </TableHeader>
@@ -188,7 +202,7 @@ function TransactionMonitoringContent() {
                       })}
                       </TableCell>
                       <TableCell>
-                      <Badge className={getStatusBadge(tx.status)}>{tx.status}</Badge>
+                        <Badge variant={getSeverityBadge(tx.severity)}>{tx.severity || 'N/A'}</Badge>
                       </TableCell>
                       <TableCell className="text-right">
                       <Button variant="ghost" size="sm" onClick={() => handleAnalyze(tx)}>

@@ -7,6 +7,7 @@ export type Transaction = {
   amount: number;
   price: number;
   status: 'completed' | 'pending' | 'flagged';
+  severity?: 'Low' | 'Medium' | 'High';
 };
 
 export type Alert = {
