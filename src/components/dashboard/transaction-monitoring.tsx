@@ -52,11 +52,17 @@ export function TransactionMonitoring() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Initial load
     setTransactions(DUMMY_TRANSACTIONS);
 
-    // Simulate real-time data
-    const interval = setInterval(() => {
+    let generatedCount = 0;
+    const maxGenerations = 5;
+    let timeoutId: NodeJS.Timeout;
+
+    const generateNewTransaction = () => {
+      if (generatedCount >= maxGenerations) {
+        return;
+      }
+
       const newTx: Transaction = {
         id: `TXN${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         timestamp: new Date().toISOString(),
@@ -67,10 +73,15 @@ export function TransactionMonitoring() {
         price: 1000 + Math.random() * 30000,
         status: 'pending',
       };
-      setTransactions((prev) => [newTx, ...prev].slice(0, 20)); // show more transactions
-    }, 3000); // faster updates
+      setTransactions((prev) => [newTx, ...prev]);
+      generatedCount++;
 
-    return () => clearInterval(interval);
+      timeoutId = setTimeout(generateNewTransaction, 5000);
+    };
+
+    timeoutId = setTimeout(generateNewTransaction, 5000);
+
+    return () => clearTimeout(timeoutId);
   }, []);
 
   const handleAnalyze = async (transaction: Transaction) => {
