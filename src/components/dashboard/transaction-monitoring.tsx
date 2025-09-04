@@ -44,7 +44,7 @@ type AnalysisResult = {
     recommendations: string;
 }
 
-export function TransactionMonitoring() {
+function TransactionMonitoringContent() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
@@ -119,64 +119,63 @@ export function TransactionMonitoring() {
 
   return (
     <>
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-2">
-            <LineChart className="h-5 w-5" />
-            <CardTitle>Live Transaction Feed</CardTitle>
-        </div>
-        <CardDescription>
-          Real-time feed of trading activity across the platform.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="h-96 overflow-auto">
-            <Table>
-            <TableHeader>
-                <TableRow>
-                <TableHead>Transaction ID</TableHead>
-                <TableHead>User</TableHead>
-                 <TableHead>Timestamp</TableHead>
-                <TableHead>Asset</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {transactions.map((tx) => (
-                <TableRow key={tx.id}>
-                    <TableCell className="font-mono text-xs">{tx.id}</TableCell>
-                    <TableCell>{tx.user}</TableCell>
-                     <TableCell className="text-muted-foreground text-xs">
-                        <ClientOnly>
-                            {new Date(tx.timestamp).toLocaleString()}
-                        </ClientOnly>
-                    </TableCell>
-                    <TableCell>{tx.asset}</TableCell>
-                    <TableCell>
-                    ${(tx.amount * tx.price).toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                    })}
-                    </TableCell>
-                    <TableCell>
-                    <Badge className={getStatusBadge(tx.status)}>{tx.status}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" onClick={() => handleAnalyze(tx)}>
-                        <Bot className="mr-2 h-4 w-4" />
-                        Analyze
-                    </Button>
-                    </TableCell>
-                </TableRow>
-                ))}
-            </TableBody>
-            </Table>
-        </div>
-      </CardContent>
-    </Card>
-
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+              <LineChart className="h-5 w-5" />
+              <CardTitle>Live Transaction Feed</CardTitle>
+          </div>
+          <CardDescription>
+            Real-time feed of trading activity across the platform.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="h-96 overflow-auto">
+              <Table>
+              <TableHeader>
+                  <TableRow>
+                  <TableHead>Transaction ID</TableHead>
+                  <TableHead>User</TableHead>
+                  <TableHead>Timestamp</TableHead>
+                  <TableHead>Asset</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+              </TableHeader>
+              <TableBody>
+                  {transactions.map((tx) => (
+                  <TableRow key={tx.id}>
+                      <TableCell className="font-mono text-xs">{tx.id}</TableCell>
+                      <TableCell>{tx.user}</TableCell>
+                      <TableCell className="text-muted-foreground text-xs">
+                          <ClientOnly>
+                              {new Date(tx.timestamp).toLocaleString()}
+                          </ClientOnly>
+                      </TableCell>
+                      <TableCell>{tx.asset}</TableCell>
+                      <TableCell>
+                      ${(tx.amount * tx.price).toLocaleString(undefined, {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                      })}
+                      </TableCell>
+                      <TableCell>
+                      <Badge className={getStatusBadge(tx.status)}>{tx.status}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                      <Button variant="ghost" size="sm" onClick={() => handleAnalyze(tx)}>
+                          <Bot className="mr-2 h-4 w-4" />
+                          Analyze
+                      </Button>
+                      </TableCell>
+                  </TableRow>
+                  ))}
+              </TableBody>
+              </Table>
+          </div>
+        </CardContent>
+      </Card>
       <Dialog open={!!selectedTransaction} onOpenChange={(isOpen) => !isOpen && setSelectedTransaction(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
@@ -231,4 +230,8 @@ export function TransactionMonitoring() {
       </Dialog>
     </>
   );
+}
+
+export function TransactionMonitoring() {
+  return <TransactionMonitoringContent />;
 }
