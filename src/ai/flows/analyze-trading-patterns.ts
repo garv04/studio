@@ -49,7 +49,7 @@ const complianceRules = `
 You must use the following compliance rules and severity definitions to evaluate transactions.
 
 Key Compliance Rules & Severity:
-- Single Trade Limit: Trades exceeding ₹5,00,000; severity categorized as Medium. Larger trades may indicate money laundering or errors, with severity increasing alongside trade size.
+- Single Trade Limit: Trades exceeding ₹4,00,000; severity categorized as Medium. Larger trades may indicate money laundering or errors, with severity increasing alongside trade size.
 - Aggregate Client Limit: Daily client trading volume exceeding ₹10,00,000; severity Medium. Higher volumes may signal increased risk or money laundering.
 - High-Frequency Trades: Five or more buy-sell actions of the same stock within less than five minutes; severity ranges from Low to High. This may suggest wash trading or market manipulation.
 - Front-Running: An employee trades ahead of a client on the same stock within 30 minutes; high severity. This involves misuse of insider information.
