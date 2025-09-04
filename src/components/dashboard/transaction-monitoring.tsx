@@ -19,7 +19,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Bot, LineChart, ShieldOff } from 'lucide-react';
-import { DUMMY_TRANSACTIONS } from '@/lib/dummy-data';
 import type { Transaction, RejectedOrder, UserKycStatus } from '@/types';
 import { analyzeTradingPatterns } from '@/ai/flows/analyze-trading-patterns';
 import {
@@ -44,7 +43,7 @@ type AnalysisResult = {
 }
 
 function TransactionMonitoringContent() {
-  const [transactions, setTransactions] = useState<Transaction[]>(DUMMY_TRANSACTIONS);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [rejectedOrders, setRejectedOrders] = useState<RejectedOrder[]>([]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
@@ -76,9 +75,13 @@ function TransactionMonitoringContent() {
 
     } catch (error) {
       console.error('Failed to analyze and set severity', error);
-      // Don't show a toast here to avoid cluttering the UI during simulation
+      toast({
+        variant: 'destructive',
+        title: 'AI Analysis Failed',
+        description: 'Could not analyze transaction severity. Please try again later.',
+      });
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     let generatedCount = 0;
@@ -92,7 +95,7 @@ function TransactionMonitoringContent() {
         UserD: 'verified',
         UserE: 'pending_kyc',
     };
-
+    
     const generateNewEntry = () => {
       if (generatedCount >= maxGenerations) {
         return;
@@ -103,9 +106,51 @@ function TransactionMonitoringContent() {
       const timestamp = new Date().toISOString();
       const asset = ['BTC', 'ETH', 'SOL', 'ADA'][Math.floor(Math.random() * 4)];
       const type = (Math.random() > 0.5 ? 'buy' : 'sell') as 'buy' | 'sell';
-      const isHighValue = Math.random() > 0.8;
-      const amount = isHighValue ? parseFloat((Math.random() * 20 + 5).toFixed(2)) : parseFloat((Math.random() * 10).toFixed(2));
-      const price = isHighValue ? 50000 + Math.random() * 10000 : 1000 + Math.random() * 30000;
+      
+      let amount: number;
+      let price: number;
+
+      // Craft transactions to trigger different severities
+      switch (generatedCount) {
+          case 2: // High severity: Exceeds single trade limit
+              amount = 15;
+              price = 45000; // ~₹6,75,000
+              break;
+          case 5: // Medium severity: Close to single trade limit
+              amount = 10;
+              price = 38000; // ~₹3,80,000
+              break;
+          case 7: // High severity: High frequency (will be paired with next one)
+          case 8:
+              amount = 2;
+              price = 34000;
+              break;
+          case 4: // KYC issue
+          case 9: // KYC issue
+              // Force a user with KYC issues
+              const badUser = generatedCount === 4 ? 'UserC' : 'UserE';
+              if (kycStatus === 'verified') {
+                // If a good user was picked, swap for a bad one
+                const newRejection: RejectedOrder = {
+                    referenceId: `REF${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                    timestamp,
+                    user: badUser,
+                    reason: userKycStatuses[badUser] === 'expired' ? 'KYC Expired' : 'Pending KYC',
+                    details: { asset, type, amount: 1, price: 1000 },
+                };
+                setRejectedOrders((prev) => [newRejection, ...prev]);
+                generatedCount++;
+                timeoutId = setTimeout(generateNewEntry, 5000);
+                return;
+              }
+              amount = 1;
+              price = 1000;
+              break;
+          default: // Normal / Low severity
+              amount = parseFloat((Math.random() * 2).toFixed(2));
+              price = 30000 + Math.random() * 5000;
+              break;
+      }
 
 
       if (kycStatus === 'verified') {
@@ -133,10 +178,12 @@ function TransactionMonitoringContent() {
       }
       
       generatedCount++;
-      timeoutId = setTimeout(generateNewEntry, 5000);
+      // For high-frequency case, generate next one faster
+      const delay = (generatedCount === 7) ? 1000 : 5000;
+      timeoutId = setTimeout(generateNewEntry, delay);
     };
 
-    timeoutId = setTimeout(generateNewEntry, 5000);
+    timeoutId = setTimeout(generateNewEntry, 500); // Start faster
 
     return () => clearTimeout(timeoutId);
   }, [analyzeAndSetSeverity]);
