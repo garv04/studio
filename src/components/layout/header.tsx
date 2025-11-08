@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 const getTitle = (pathname: string) => {
     switch (pathname) {
         case '/':
-            return 'Dashboard';
+            return 'Dashboards';
         case '/data':
             return 'Data Simulation';
         case '/transactions':
